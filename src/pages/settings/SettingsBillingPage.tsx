@@ -43,6 +43,39 @@ import { estimateHistoricalCheckoutTotalAed } from "../../utils/historicalInvoic
 import { Link } from "react-router-dom";
 import { getBillingStatusColor } from "../../utils/helperFunctions";
 import { useScroll } from "../../Context/scrollContext";
+import { fetchUsageBreakdown } from "../../Services/spapi-services";
+
+const FLAG_EMOJI: Record<string, string> = {
+  "amazon.ae": "🇦🇪",
+  "amazon.sa": "🇸🇦",
+};
+
+function UsageBreakdown() {
+  const [breakdown, setBreakdown] = useState<{ total: number; bySeller: Record<number, { marketplace: string; marketplaceName: string; count: number }> } | null>(null);
+
+  useEffect(() => {
+    fetchUsageBreakdown()
+      .then((data) => setBreakdown(data.payload))
+      .catch(() => {});
+  }, []);
+
+  if (!breakdown || Object.keys(breakdown.bySeller).length === 0) return null;
+
+  return (
+    <Stack gap={4}>
+      {Object.entries(breakdown.bySeller).map(([sellerId, info]) => (
+        <Group key={sellerId} justify="space-between">
+          <Text size="xs">
+            {FLAG_EMOJI[info.marketplace] || "🏪"} {info.marketplaceName || info.marketplace}
+          </Text>
+          <Text size="xs" fw={500}>
+            {info.count} invoices
+          </Text>
+        </Group>
+      ))}
+    </Stack>
+  );
+}
 
 export default function SettingsBillingPage() {
   const { token } = useAuth();
@@ -404,6 +437,12 @@ export default function SettingsBillingPage() {
                   {invoicesGeneratedThisMonth.toLocaleString()} used out of{" "}
                   {totalAllowedInvoices.toLocaleString()} limit
                 </Text>
+                {/* Per-marketplace breakdown */}
+                <Divider my="sm" />
+                <Text size="xs" c="dimmed" fw={500} tt="uppercase" mb="xs">
+                  Breakdown by Marketplace
+                </Text>
+                <UsageBreakdown />
               </Paper>
 
               <Paper

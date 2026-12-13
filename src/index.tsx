@@ -8,6 +8,7 @@ import "@mantine/core/styles.css";
 import "@mantine/dates/styles.css";
 import { Notifications } from "@mantine/notifications";
 import { AuthProvider } from "./Context/useAuth";
+import { MarketplaceProvider } from "./Context/useMarketplace";
 import { InvoiceUploadSessionProvider } from "./Context/InvoiceUploadSessionContext";
 import { ScrollProvider } from "./Context/scrollContext";
 import { BrowserRouter as Router } from "react-router-dom";
@@ -40,13 +41,15 @@ root.render(
       >
         <Notifications />
         <AuthProvider>
-          <Router>
-            <InvoiceUploadSessionProvider>
-              <ScrollProvider>
-                <App />
-              </ScrollProvider>
-            </InvoiceUploadSessionProvider>
-          </Router>
+          <MarketplaceProvider>
+            <Router>
+              <InvoiceUploadSessionProvider>
+                <ScrollProvider>
+                  <App />
+                </ScrollProvider>
+              </InvoiceUploadSessionProvider>
+            </Router>
+          </MarketplaceProvider>
         </AuthProvider>
       </MantineProvider>
     </QueryClientProvider>

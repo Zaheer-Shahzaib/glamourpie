@@ -62,6 +62,7 @@ export default function SettingsPage() {
     const [totalAllowedInvoices, setTotalAllowedInvoices] = useState<number>(0);
     const [hasPastDue, setHasPastDue] = useState(false);
     const [portalAvailable, setPortalAvailable] = useState(false);
+    const isSpApiActive = Boolean(settings?.spApiCredentials?.isActive);
 
     // Form state
     const [spApiCredentials, setSpApiCredentials] = useState({
@@ -377,12 +378,12 @@ export default function SettingsPage() {
                     {/* Connection Status */}
                     {settings && (
                         <Alert
-                            icon={settings.spApiCredentials.isActive ? <IconCheck size={16} /> : <IconAlertCircle size={16} />}
-                            title={settings.spApiCredentials.isActive ? 'Connected' : 'Not Connected'}
-                            color={settings.spApiCredentials.isActive ? 'green' : 'orange'}
+                            icon={isSpApiActive ? <IconCheck size={16} /> : <IconAlertCircle size={16} />}
+                            title={isSpApiActive ? 'Connected' : 'Not Connected'}
+                            color={isSpApiActive ? 'green' : 'orange'}
                         >
-                            {settings.spApiCredentials.isActive
-                                ? `Last synced: ${settings.spApiCredentials.lastSynced ? new Date(settings.spApiCredentials.lastSynced).toLocaleString() : 'Never'}`
+                            {isSpApiActive
+                                ? `Last synced: ${settings.spApiCredentials?.lastSynced ? new Date(settings.spApiCredentials.lastSynced).toLocaleString() : 'Never'}`
                                 : 'Please configure your Amazon SP-API credentials to get started'}
                         </Alert>
                     )}

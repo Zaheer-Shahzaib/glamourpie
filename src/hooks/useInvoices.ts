@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '../Context/useAuth';
+import { useMarketplace } from '../Context/useMarketplace';
 import {
     Invoice,
     InvoiceListItem,
@@ -20,10 +21,12 @@ interface UseInvoicesReturn {
 }
 
 /**
- * Custom hook for fetching invoices with filters and pagination
+ * Custom hook for fetching invoices with filters and pagination.
+ * Refetches when activeSellerId changes (marketplace switch).
  */
 export const useInvoices = (initialFilters?: InvoiceQueryParams): UseInvoicesReturn => {
     const { token } = useAuth();
+    const { activeSellerId } = useMarketplace();
     const [invoices, setInvoices] = useState<InvoiceListItem[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<Error | null>(null);
@@ -54,7 +57,6 @@ export const useInvoices = (initialFilters?: InvoiceQueryParams): UseInvoicesRet
             setError(null);
 
             const response = await fetchInvoices(token, filters);
-            console.log("Hook Response", response)
             setInvoices(response.payload.invoices);
             setPagination(response.payload.pagination ?? null);
         } catch (err) {
@@ -65,9 +67,10 @@ export const useInvoices = (initialFilters?: InvoiceQueryParams): UseInvoicesRet
         }
     }, [token, filters]);
 
+    // Refetch when marketplace changes
     useEffect(() => {
         fetchData();
-    }, [fetchData]);
+    }, [fetchData, activeSellerId]);
 
     return {
         invoices,

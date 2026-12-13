@@ -116,7 +116,7 @@ export default function InvoiceStatsGrid({
       value: stats.totalRevenue,
       icon: <IconCurrencyDollar size={24} stroke={1.5} />,
       color: "teal",
-      prefix: stats?.currency || "AED" + " ",
+      // prefix: stats?.currency || "SAR" + " ",
       decimals: 2,
     },
   ];

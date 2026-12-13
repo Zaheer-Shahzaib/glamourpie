@@ -1,5 +1,6 @@
 import { Navigate, Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "../Context/useAuth";
+import { useMarketplace } from "../Context/useMarketplace";
 import { PATH_AUTH } from "../routes";
 import { LoadingOverlay, Box } from "@mantine/core";
 import MainLayout from "../layout/Main";
@@ -23,10 +24,14 @@ const ProtectedRoute = ({
   requireSeller = true,
   withAppLayout = false,
 }: ProtectedRouteProps) => {
-  const { isAuthenticated, isSellerConnected, loading } = useAuth();
+  const { isAuthenticated, loading: authLoading } = useAuth();
+  const { marketplaces, loading: mpLoading } = useMarketplace();
   const location = useLocation();
 
-  if (loading) {
+  const isSellerConnected = marketplaces.length > 0;
+  const isLoading = authLoading || mpLoading;
+
+  if (isLoading) {
     return (
       <Box h="100vh" pos="relative">
         <LoadingOverlay visible={true} />
@@ -42,11 +47,11 @@ const ProtectedRoute = ({
     return <Navigate to={PATH_AUTH.signin} replace />;
   }
 
-  if (requireSeller && isSellerConnected === false) {
+  if (requireSeller && !isSellerConnected) {
     return <Navigate to="/connect-amazon" replace />;
   }
 
-  if (!requireSeller && isSellerConnected === true) {
+  if (!requireSeller && isSellerConnected) {
     return <Navigate to="/dashboard/default" replace />;
   }
 

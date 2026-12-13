@@ -1,14 +1,28 @@
 import { api } from './api';
 
+export interface MarketplaceInfo {
+  id: number;
+  sellerId: string;
+  marketplace: string;
+  marketplaceId: string;
+  marketplaceName: string;
+  currency: string;
+  status: string;
+  isDefault: boolean;
+  invoiceLimit: number;
+  enabled: boolean;
+  isAuthorized: boolean;
+  vatRate: number;
+  includeVAT: boolean;
+  autoGenerateInvoice: boolean;
+  autoUploadInvoice: boolean;
+}
+
 export interface SellerStatusResponse {
   success: boolean;
   isConnected: boolean;
-  seller?: {
-    sellerId: string;
-    marketplace: string;
-    currency: string;
-    status: string;
-  } | null;
+  marketplaces: MarketplaceInfo[];
+  defaultMarketplace: string | null;
 }
 
 export interface GeneratedInvoice {
@@ -36,7 +50,12 @@ export const fetchSellerStatus = async (token: string): Promise<SellerStatusResp
  */
 export const getAmazonAuthUrl = async (
   token: string,
-  params: { marketplace: string; currency: string; region: string }
+  params: {
+    marketplace: string;
+    currency: string;
+    region: string;
+    source?: 'marketplace-settings';
+  }
 ): Promise<{ success: boolean; url: string }> => {
   const response = await api.get('/api/aws/sp-api/auth-url', {
     headers: { Authorization: `Bearer ${token}` },
@@ -128,4 +147,78 @@ export const downloadBlobAsPDF = (blob: Blob, filename: string): void => {
   link.click();
   document.body.removeChild(link);
   URL.revokeObjectURL(url);
+};
+
+// =====================================================
+// MARKETPLACE SETTINGS API
+// =====================================================
+
+export interface ToggleMarketplaceResponse {
+  success: boolean;
+  message: string;
+  payload: {
+    id: number;
+    marketplace: string;
+    enabled: boolean;
+  };
+}
+
+export interface UpdateVatResponse {
+  success: boolean;
+  message: string;
+  payload: {
+    id: number;
+    marketplace: string;
+    vatRate: number;
+  };
+}
+
+export interface UsageBreakdownResponse {
+  success: boolean;
+  payload: {
+    total: number;
+    bySeller: Record<number, {
+      marketplace: string;
+      marketplaceName: string;
+      count: number;
+    }>;
+  };
+}
+
+/**
+ * Enable or disable a marketplace.
+ */
+export const toggleMarketplace = async (
+  sellerId: number,
+  enabled: boolean
+): Promise<ToggleMarketplaceResponse> => {
+  const response = await api.put(`/api/aws/marketplaces/${sellerId}/toggle`, { enabled });
+  return response.data;
+};
+
+/**
+ * Update VAT rate for a marketplace.
+ */
+export const updateMarketplaceVat = async (
+  sellerId: number,
+  vatRate: number
+): Promise<UpdateVatResponse> => {
+  const response = await api.put(`/api/aws/marketplaces/${sellerId}/vat`, { vatRate });
+  return response.data;
+};
+
+/**
+ * Get invoice usage broken down by marketplace.
+ */
+export const fetchUsageBreakdown = async (): Promise<UsageBreakdownResponse> => {
+  const response = await api.get('/api/subscription/usage/breakdown');
+  return response.data;
+};
+
+/**
+ * Sync marketplaces — creates missing KSA/UAE records for existing users.
+ */
+export const syncMarketplaces = async (): Promise<{ success: boolean; message: string; payload: { created: any[]; existing: any[] } }> => {
+  const response = await api.post('/api/aws/marketplaces/sync');
+  return response.data;
 };

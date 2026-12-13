@@ -20,6 +20,7 @@ import {
 import { IconTrash, IconUpload } from "@tabler/icons-react";
 import { useAuth } from "../../Context/useAuth";
 import { notifications } from "@mantine/notifications";
+import { useMarketplace } from "../../Context/useMarketplace";
 import {
   deleteInvoiceLetterhead,
   fetchInvoiceLetterheadPreview,
@@ -30,6 +31,8 @@ import {
 
 export default function SettingsInvoicesPage() {
   const { token } = useAuth();
+  const { activeSellerId, activeMarketplace, refreshMarketplaces } = useMarketplace();
+  const statutoryVatRate = activeMarketplace?.marketplace === "amazon.sa" ? 15 : 5;
   const [saving, setSaving] = useState(false);
   const [loading, setLoading] = useState(true);
   const [uploadingLetterhead, setUploadingLetterhead] = useState(false);
@@ -60,6 +63,7 @@ export default function SettingsInvoicesPage() {
   // Load saved settings from backend on mount
   useEffect(() => {
     if (!token) return;
+    setLoading(true);
     fetchSellerSettings(token)
       .then((data: any) => {
         const inv = data?.data?.invoiceSettings || {};
@@ -81,7 +85,7 @@ export default function SettingsInvoicesPage() {
         console.warn("Could not load invoice settings:", err?.message);
       })
       .finally(() => setLoading(false));
-  }, [token]);
+  }, [token, activeSellerId]);
 
   useEffect(() => {
     if (!token || !settings.letterheadUrl) {
@@ -131,6 +135,7 @@ export default function SettingsInvoicesPage() {
           invoiceTemplate: settings.invoiceTemplate,
         },
       });
+      await refreshMarketplaces();
       const inv = saved?.data?.invoiceSettings;
       if (inv) {
         setSettings((prev) => ({
@@ -144,7 +149,7 @@ export default function SettingsInvoicesPage() {
       }
       notifications.show({
         title: "Success",
-        message: "Invoice settings saved",
+        message: `Invoice settings saved for ${activeMarketplace?.marketplaceName || activeMarketplace?.marketplace || "the selected marketplace"}`,
         color: "green",
       });
     } catch (error: any) {
@@ -303,7 +308,7 @@ export default function SettingsInvoicesPage() {
               <>
                 <Switch
                   label="Auto-generate invoices for new orders"
-                  description="Automatically create PDFs every 30 minutes for newly shipped orders"
+                  description={`Automatically create PDFs for newly shipped orders in ${activeMarketplace?.marketplaceName || activeMarketplace?.marketplace || "the selected marketplace"}`}
                   checked={settings.autoGenerateInvoices}
                   onChange={(e) =>
                     setSettings({
@@ -315,7 +320,7 @@ export default function SettingsInvoicesPage() {
 
                 <Switch
                   label="Auto-upload invoices to Amazon"
-                  description="Automatically submit generated invoices to Amazon via the Feeds API"
+                  description={`Automatically submit generated invoices for ${activeMarketplace?.marketplaceName || activeMarketplace?.marketplace || "the selected marketplace"} via the Feeds API`}
                   checked={settings.autoUploadToAmazon}
                   onChange={(e) =>
                     setSettings({
@@ -392,7 +397,7 @@ export default function SettingsInvoicesPage() {
 
                 <Switch
                   label="Include VAT in invoices"
-                  description="When enabled, invoices use Amazon's reported tax first. If Amazon does not report VAT on a UAE order, VAT is extracted from the VAT-inclusive price at the standard 5% rate (VAT = Gross × 5 / 105). A TRN must be saved in Business Information. Invoices are not generated if the tax treatment cannot be established."
+                  description={`Apply VAT to invoices for ${activeMarketplace?.marketplaceName || activeMarketplace?.marketplace || "the selected marketplace"}. Amazon-reported tax is used first; otherwise the statutory marketplace rate is used. A Tax ID must be saved in Business Information.`}
                   checked={settings.includeVAT}
                   onChange={(e) =>
                     setSettings({
@@ -405,24 +410,17 @@ export default function SettingsInvoicesPage() {
                 {settings.includeVAT && (
                   <NumberInput
                     label="VAT Rate (%)"
-                    description="UAE standard VAT is 5%. A different rate cannot be used to derive VAT from VAT-inclusive prices."
-                    placeholder="Enter VAT rate"
-                    value={settings.vatRate}
-                    onChange={(value) =>
-                      setSettings({ ...settings, vatRate: Number(value) })
-                    }
-                    min={0}
-                    max={100}
-                    step={0.1}
+                    description={`${activeMarketplace?.marketplaceName || activeMarketplace?.marketplace || "Selected marketplace"} statutory VAT rate. Rates remain marketplace-specific.`}
+                    value={statutoryVatRate}
+                    disabled
                     size="sm"
                   />
                 )}
 
-                {settings.includeVAT && Number(settings.vatRate) !== 5 && (
-                  <Alert color="yellow" title="VAT rate is not 5%">
-                    UAE VAT-inclusive extraction only applies at the standard
-                    5% rate. If Amazon does not report a tax amount, invoice
-                    generation will stop instead of inventing a VAT figure.
+                {settings.includeVAT && (
+                  <Alert color="blue" title="Marketplace-specific VAT">
+                    VAT is enabled only for the selected marketplace. The invoice
+                    generator applies its statutory rate: 5% for UAE and 15% for KSA.
                   </Alert>
                 )}
 
