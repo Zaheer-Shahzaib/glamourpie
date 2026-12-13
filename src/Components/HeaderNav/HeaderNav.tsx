@@ -28,6 +28,7 @@ import {
   IconSunHigh,
 } from "@tabler/icons-react";
 import { useAuth } from "../../Context/useAuth";
+import MarketplaceSwitcher from "../MarketplaceSwitcher/MarketplaceSwitcher";
 
 const ICON_SIZE = 20;
 
@@ -274,6 +275,7 @@ const HeaderNav = (props: HeaderNavProps) => {
             </Menu.Item>
           </Menu.Dropdown>
         </Menu>
+        <MarketplaceSwitcher />
         <Tooltip label="Logout">
           <ActionIcon onClick={logout}>
             <IconPower size={ICON_SIZE} />

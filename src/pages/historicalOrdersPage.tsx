@@ -54,6 +54,7 @@ import {
   usePastInvoiceBalance,
 } from "../hooks/usePastInvoiceBalance";
 import { useQueryClient } from "@tanstack/react-query";
+import { useMarketplace } from "../Context/useMarketplace";
 
 /** Mantine DatePickerInput may yield Date or ISO/date strings depending on version. */
 const toApiDateString = (value: Date | string | null | undefined): string | null => {
@@ -89,6 +90,7 @@ const uploadStatusColor = (status: string | null) => {
 
 export default function HistoricalOrdersPage() {
   const { token } = useAuth();
+  const { activeSellerId } = useMarketplace();
   const queryClient = useQueryClient();
   const {
     rows,
@@ -141,7 +143,7 @@ export default function HistoricalOrdersPage() {
     setRows(res.results);
     if (res.pastInvoiceBalance && token) {
       queryClient.setQueryData(
-        pastInvoiceBalanceQueryKey(token),
+        pastInvoiceBalanceQueryKey(token, activeSellerId),
         (prev: typeof balanceRes | undefined) => ({
           ...(prev ?? { success: true }),
           success: true,

@@ -24,3 +24,26 @@ api.interceptors.request.use(
         return Promise.reject(error);
     }
 );
+
+// Add marketplace identity only to data/settings APIs. OAuth and marketplace
+// discovery are account-level operations and must never inherit activeSellerId.
+api.interceptors.request.use(
+    (config) => {
+        const url = config.url || '';
+        const isMarketplaceScoped =
+            url.includes('/api/aws/orders') ||
+            url.includes('/api/aws/invoices') ||
+            url.includes('/api/settings');
+        if (isMarketplaceScoped) {
+            const sellerId = localStorage.getItem('activeSellerId');
+            if (sellerId) {
+                config.params = { ...config.params, sellerId };
+                config.headers['X-Seller-Id'] = sellerId;
+            }
+        }
+        return config;
+    },
+    (error) => {
+        return Promise.reject(error);
+    }
+);

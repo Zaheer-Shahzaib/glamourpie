@@ -10,8 +10,6 @@ type AuthContextType = {
   logout: () => void;
   profile?: UserProfile | null;
   loading?: boolean;
-  isSellerConnected?: boolean | null;
-  refreshSellerStatus?: () => Promise<void>;
   refreshProfile?: () => Promise<void>;
 };
 
@@ -23,54 +21,26 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   );
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(!!token);
   const [profile, setProfile] = useState<UserProfile | null>(null);
-  const [isSellerConnected, setIsSellerConnected] = useState<boolean | null>(null);
   const [loading, setLoading] = useState(true);
-  console.log(
-    "AuthProvider render, token:",
-    token,
-    "isAuthenticated:",
-    isAuthenticated
-  );
+
   useEffect(() => {
     setIsAuthenticated(!!token);
   }, [token]);
 
-  const fetchStatus = async (authToken: string) => {
-    try {
-      const response = await api.get('/api/aws/seller-status', {
-        headers: { Authorization: `Bearer ${authToken}` }
-      });
-      setIsSellerConnected(response.data.isConnected);
-    } catch (err) {
-      console.error('Failed to fetch seller status:', err);
-      setIsSellerConnected(false);
-    }
-  };
-
   useEffect(() => {
     if (token) {
       setLoading(true);
-      Promise.all([
-        fetchUserProfile(token),
-        fetchStatus(token)
-      ])
-        .then(([userData]) => {
+      fetchUserProfile(token)
+        .then((userData) => {
           setProfile(userData);
         })
         .catch((err) => console.error(err))
         .finally(() => setLoading(false));
     } else {
       setProfile(null);
-      setIsSellerConnected(null);
       setLoading(false);
     }
   }, [token]);
-
-  const refreshSellerStatus = async () => {
-    if (token) {
-      await fetchStatus(token);
-    }
-  };
 
   const refreshProfile = async () => {
     if (!token) return;
@@ -117,8 +87,6 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
         logout,
         profile,
         loading,
-        isSellerConnected,
-        refreshSellerStatus,
         refreshProfile,
       }}
     >
